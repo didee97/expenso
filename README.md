@@ -22,7 +22,7 @@ Most expense trackers put everyone in one shared pot. Expenso flips that around:
 - Independent currency ledgers, with each active currency’s total and trend chart shown side by side. No conversion is ever applied.
 - Totals for today, this week, and this month, plus one monthly budget in MMK.
 - Per-category totals, per-person splits in shared categories, and attribution on every expense.
-- Category-level sharing with viewer/contributor roles, invites by username, and immediate revocation.
+- Category-level sharing with viewer/contributor roles, invites by username, immediate revocation, and a per-recipient option to hide a shared category from their own totals and budget.
 - Combined shared view with a per-member breakdown and an activity feed.
 - Username + password accounts (scrypt), server-side sessions, recovery codes, and a CLI emergency reset.
 - Light and dark "Ink & Paper" theme, 16px mobile inputs, safe-area support, reduced-motion support, and a PWA manifest with self-hosted icons and fonts.
@@ -130,6 +130,8 @@ docker compose exec web npx tsx scripts/create-user.ts aung 'a-long-password' 'A
 Contributions post immediately into the shared category. The owner can revoke access at any time; the next request is denied.
 
 Sharing is **all-or-nothing per category**: everyone you grant access to can see every expense in that category. Keep private expenses in a private category; there is no per-expense hiding.
+
+A recipient can open a shared category and choose **Exclude from my monthly totals**. That removes the whole category from their dashboard, trend, recent list, and budget — including expenses they paid there. The category remains in **Categories** and **Shared** with a **Hidden** tag, and its page still shows every expense. The owner’s view and other recipients are unaffected. Choose **Include in my monthly totals** to restore it.
 
 ## Security and privacy
 

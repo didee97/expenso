@@ -25,6 +25,7 @@ export default async function HomePage({
   const displayCurrencies = activeCurrencies.length > 0 ? activeCurrencies : [preferredCurrencyFor(user)];
   const trendCurrencies = CURRENCIES.filter((currency) => data.days.some((day) => day.totals[currency] > 0));
   const sharedCurrencies = CURRENCIES.filter((currency) => data.shared[currency] > 0);
+  const hiddenCategories = data.categories.filter((category) => category.excluded);
 
   const maxByCurrency: Record<string, number> = {};
   for (const currency of CURRENCIES) {
@@ -219,6 +220,12 @@ export default async function HomePage({
           <div style={{ marginTop: 18 }}>
             <Link href="/add" className="btn btn-primary">Record an expense</Link>
           </div>
+          {hiddenCategories.length > 0 ? (
+            <p className="small muted" style={{ marginTop: 14 }}>
+              {hiddenCategories.length} shared {hiddenCategories.length === 1 ? "category is" : "categories are"} hidden from your totals.{" "}
+              <Link href="/categories" className="link">Manage</Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
     </main>

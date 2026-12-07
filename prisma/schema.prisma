@@ -26,6 +26,7 @@ model User {
   activities     ActivityEvent[]
   invites        Invite[]
   budgets        Budget[]
+  categoryPreferences CategoryPreference[]
 }
 
 model Budget {
@@ -80,6 +81,7 @@ model Category {
   owner    User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   expenses Expense[]
   grants   CategoryGrant[]
+  preferences CategoryPreference[]
 
   @@unique([ownerId, name])
   @@index([ownerId])
@@ -106,6 +108,21 @@ model Expense {
   @@index([categoryId, occurredAt])
   @@index([payerId, occurredAt])
   @@index([occurredAt])
+}
+
+model CategoryPreference {
+  id         String   @id @default(cuid())
+  userId     String
+  categoryId String
+  excluded   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId])
+  @@index([userId])
 }
 
 model CategoryGrant {

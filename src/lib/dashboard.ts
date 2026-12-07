@@ -10,6 +10,7 @@ export type VisibleCategory = {
   ownerId: string;
   ownerName: string;
   role: "owner" | "viewer" | "contributor";
+  excluded: boolean;
 };
 
 export type CategoryTotal = VisibleCategory & { totals: Totals };
@@ -27,6 +28,7 @@ export async function visibleCategories(userId: string): Promise<VisibleCategory
     include: {
       owner: { select: { displayName: true } },
       grants: { where: { granteeId: userId, revokedAt: null }, select: { role: true } },
+      preferences: { where: { userId }, select: { excluded: true } },
     },
   });
 
@@ -37,6 +39,7 @@ export async function visibleCategories(userId: string): Promise<VisibleCategory
     ownerId: c.ownerId,
     ownerName: c.owner.displayName,
     role: c.ownerId === userId ? "owner" : ((c.grants[0]?.role as VisibleCategory["role"]) ?? "viewer"),
+    excluded: c.ownerId !== userId && (c.preferences[0]?.excluded ?? false),
   }));
 }
 
@@ -45,7 +48,8 @@ export async function dashboardData(
   period: Period,
 ) {
   const categories = await visibleCategories(user.id);
-  const ids = categories.map((c) => c.id);
+  const includedCategories = categories.filter((category) => !category.excluded);
+  const ids = includedCategories.map((c) => c.id);
   const range = periodRange(period, user.timezone);
   const prev = previousRange(period, user.timezone);
 
@@ -107,7 +111,7 @@ export async function dashboardData(
     byCategory.set(e.categoryId, totals);
   }
 
-  const categoryTotals: CategoryTotal[] = categories
+  const categoryTotals: CategoryTotal[] = includedCategories
     .map((c) => ({ ...c, totals: byCategory.get(c.id) ?? emptyTotals() }))
     .filter((c) => hasSpending(c.totals))
     .sort((a, b) => {

@@ -71,6 +71,10 @@ export async function revokeGrant(formData: FormData): Promise<void> {
     data: { revokedAt: new Date() },
   });
 
+  await prisma.categoryPreference.deleteMany({
+    where: { categoryId: grant.category.id, userId: grant.granteeId },
+  });
+
   await logActivity({
     actorId: user.id,
     type: "grant.revoked",

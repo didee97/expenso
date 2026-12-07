@@ -77,6 +77,7 @@ export default async function CategoriesPage() {
                     <span className="nm">
                       {c.name}
                       {c.role !== "owner" ? <span className="tag">Shared</span> : null}
+                      {c.excluded ? <span className="tag">Hidden</span> : null}
                     </span>
                     <div className="amt-stack">
                       {CURRENCIES.map((currency) =>
@@ -94,6 +95,7 @@ export default async function CategoriesPage() {
                       : c.role === "contributor"
                         ? `shared by ${c.ownerName} · you can add`
                         : `shared by ${c.ownerName} · view only`}
+                    {c.excluded ? " · hidden from your totals" : ""}
                   </div>
                 </div>
                 <span className="chev">›</span>

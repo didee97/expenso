@@ -45,6 +45,18 @@ export default async function SharedPage() {
       })
     : [];
 
+  const preferences = received.length
+    ? await prisma.categoryPreference.findMany({
+        where: {
+          userId: user.id,
+          categoryId: { in: received.map((grant) => grant.categoryId) },
+          excluded: true,
+        },
+        select: { categoryId: true },
+      })
+    : [];
+  const excludedIds = new Set(preferences.map((preference) => preference.categoryId));
+
   const totals = new Map<string, Totals>();
   for (const row of rows) {
     const entry = totals.get(row.categoryId) ?? emptyTotals();
@@ -90,6 +102,7 @@ export default async function SharedPage() {
                         <span className="nm">
                           {g.category.name}
                           <span className="tag">{g.role === "contributor" ? "Can add" : "View only"}</span>
+                          {excludedIds.has(g.categoryId) ? <span className="tag">Hidden</span> : null}
                         </span>
                         <div className="amt-stack">
                           {CURRENCIES.map((currency) =>
