@@ -10,7 +10,8 @@ export type VisibleCategory = {
   ownerId: string;
   ownerName: string;
   role: "owner" | "viewer" | "contributor";
-  excluded: boolean;
+  shared: boolean;
+  includeShared: boolean;
 };
 
 export type CategoryTotal = VisibleCategory & { totals: Totals };
@@ -27,20 +28,24 @@ export async function visibleCategories(userId: string): Promise<VisibleCategory
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     include: {
       owner: { select: { displayName: true } },
-      grants: { where: { granteeId: userId, revokedAt: null }, select: { role: true } },
-      preferences: { where: { userId }, select: { excluded: true } },
+      grants: { where: { revokedAt: null }, select: { granteeId: true, role: true } },
+      preferences: { where: { userId }, select: { includeShared: true } },
     },
   });
 
-  return rows.map((c) => ({
-    id: c.id,
-    name: c.name,
-    color: c.color,
-    ownerId: c.ownerId,
-    ownerName: c.owner.displayName,
-    role: c.ownerId === userId ? "owner" : ((c.grants[0]?.role as VisibleCategory["role"]) ?? "viewer"),
-    excluded: c.ownerId !== userId && (c.preferences[0]?.excluded ?? false),
-  }));
+  return rows.map((c) => {
+    const myGrant = c.grants.find((grant) => grant.granteeId === userId);
+    return {
+      id: c.id,
+      name: c.name,
+      color: c.color,
+      ownerId: c.ownerId,
+      ownerName: c.owner.displayName,
+      role: c.ownerId === userId ? "owner" : ((myGrant?.role as VisibleCategory["role"]) ?? "viewer"),
+      shared: c.grants.length > 0,
+      includeShared: c.preferences[0]?.includeShared ?? false,
+    };
+  });
 }
 
 export async function dashboardData(
@@ -48,8 +53,9 @@ export async function dashboardData(
   period: Period,
 ) {
   const categories = await visibleCategories(user.id);
-  const includedCategories = categories.filter((category) => !category.excluded);
-  const ids = includedCategories.map((c) => c.id);
+  const ids = categories.map((c) => c.id);
+  const includedSharedIds = categories.filter((category) => category.includeShared).map((c) => c.id);
+  const includedSharedSet = new Set(includedSharedIds);
   const range = periodRange(period, user.timezone);
   const prev = previousRange(period, user.timezone);
 
@@ -75,7 +81,7 @@ export async function dashboardData(
         deletedAt: null,
         occurredAt: { gte: prev.start, lt: prev.end },
       },
-      select: { amountMinor: true, currency: true },
+      select: { categoryId: true, payerId: true, amountMinor: true, currency: true },
     }),
     prisma.budget.findMany({
       where: { userId: user.id },
@@ -84,7 +90,12 @@ export async function dashboardData(
   ]);
 
   const mine = rows.filter((e) => e.payerId === user.id);
-  const sharedRows = rows.filter((e) => e.payerId !== user.id);
+  const sharedRows = rows.filter(
+    (e) => e.payerId !== user.id && includedSharedSet.has(e.categoryId),
+  );
+  const totalRows = rows.filter(
+    (e) => e.payerId === user.id || includedSharedSet.has(e.categoryId),
+  );
 
   const mineTotals = emptyTotals();
   for (const e of mine) addToTotals(mineTotals, e.currency, e.amountMinor);
@@ -93,10 +104,14 @@ export async function dashboardData(
   for (const e of sharedRows) addToTotals(sharedTotals, e.currency, e.amountMinor);
 
   const totalTotals = emptyTotals();
-  for (const e of rows) addToTotals(totalTotals, e.currency, e.amountMinor);
+  for (const e of totalRows) addToTotals(totalTotals, e.currency, e.amountMinor);
 
   const previousTotals = emptyTotals();
-  for (const e of previousRows) addToTotals(previousTotals, e.currency, e.amountMinor);
+  for (const e of previousRows) {
+    if (e.payerId === user.id || includedSharedSet.has(e.categoryId)) {
+      addToTotals(previousTotals, e.currency, e.amountMinor);
+    }
+  }
 
   const delta: Record<string, number | null> = {};
   for (const currency of CURRENCIES) {
@@ -107,13 +122,13 @@ export async function dashboardData(
   }
 
   const byCategory = new Map<string, Totals>();
-  for (const e of rows) {
+  for (const e of totalRows) {
     const totals = byCategory.get(e.categoryId) ?? emptyTotals();
     addToTotals(totals, e.currency, e.amountMinor);
     byCategory.set(e.categoryId, totals);
   }
 
-  const categoryTotals: CategoryTotal[] = includedCategories
+  const categoryTotals: CategoryTotal[] = categories
     .map((c) => ({ ...c, totals: byCategory.get(c.id) ?? emptyTotals() }))
     .filter((c) => hasSpending(c.totals))
     .sort((a, b) => {
@@ -125,7 +140,7 @@ export async function dashboardData(
     });
 
   const trendMap = new Map<string, Totals>();
-  for (const e of rows) {
+  for (const e of totalRows) {
     const key = dayKey(e.occurredAt, user.timezone);
     const totals = trendMap.get(key) ?? emptyTotals();
     addToTotals(totals, e.currency, e.amountMinor);
@@ -145,7 +160,11 @@ export async function dashboardData(
   }
 
   const recent = await prisma.expense.findMany({
-    where: { categoryId: { in: ids }, deletedAt: null },
+    where: {
+      categoryId: { in: ids },
+      deletedAt: null,
+      OR: [{ payerId: user.id }, { categoryId: { in: includedSharedIds } }],
+    },
     orderBy: { occurredAt: "desc" },
     take: 5,
     include: {

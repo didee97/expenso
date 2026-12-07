@@ -7,7 +7,7 @@ import { formatDay } from "@/lib/dates";
 import { addToTotals, emptyTotals, hasSpending, type Totals } from "@/lib/money";
 import { Money } from "@/components/Money";
 import { SharePanel } from "@/components/SharePanel";
-import { archiveCategory, setCategoryExcluded } from "@/app/actions/categories";
+import { archiveCategory, setCategoryIncluded } from "@/app/actions/categories";
 import { CURRENCIES } from "@/lib/config";
 
 export const metadata = { title: "Category" };
@@ -69,12 +69,11 @@ export default async function CategoryPage({
 
   const writable = canWrite(role);
   const ownerLabel = role === "owner" ? "Yours" : `Shared by ${category.owner.displayName}`;
-  const preference = role !== "owner"
-    ? await prisma.categoryPreference.findUnique({
-        where: { userId_categoryId: { userId: user.id, categoryId: category.id } },
-      })
-    : null;
-  const excluded = preference?.excluded ?? false;
+  const preference = await prisma.categoryPreference.findUnique({
+    where: { userId_categoryId: { userId: user.id, categoryId: category.id } },
+  });
+  const includeShared = preference?.includeShared ?? false;
+  const shared = role !== "owner" || grants.length > 0;
 
   return (
     <main className="page">
@@ -97,10 +96,11 @@ export default async function CategoryPage({
       {notices.added ? <p className="notice ok">Expense recorded.</p> : null}
       {notices.updated ? <p className="notice ok">Expense updated.</p> : null}
 
-      {excluded ? (
-        <p className="notice ok">
-          This shared category is excluded from your monthly totals and budget, including expenses you paid here.
-          Its expenses still appear on this page.
+      {shared ? (
+        <p className={includeShared ? "notice ok" : "notice"}>
+          {includeShared
+            ? "Other people's spending in this category is included in your monthly totals and budget. Your own expenses here always count."
+            : "Only your own expenses in this category are included in your monthly totals. Other people's spending is shown on this page and on Shared."}
         </p>
       ) : null}
 
@@ -114,12 +114,14 @@ export default async function CategoryPage({
         </div>
       </div>
 
-      {role !== "owner" ? (
-        <form action={setCategoryExcluded} style={{ marginTop: 10 }}>
+      {shared ? (
+        <form action={setCategoryIncluded} style={{ marginTop: 10 }}>
           <input type="hidden" name="categoryId" value={category.id} />
-          <input type="hidden" name="excluded" value={excluded ? "0" : "1"} />
+          <input type="hidden" name="include" value={includeShared ? "0" : "1"} />
           <button className="btn btn-quiet">
-            {excluded ? "Include in my monthly totals" : "Exclude from my monthly totals"}
+            {includeShared
+              ? "Remove other people's spending from my total"
+              : "Add other people's spending to my total"}
           </button>
         </form>
       ) : null}

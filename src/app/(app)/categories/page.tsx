@@ -76,8 +76,8 @@ export default async function CategoriesPage() {
                   <div className="r1">
                     <span className="nm">
                       {c.name}
-                      {c.role !== "owner" ? <span className="tag">Shared</span> : null}
-                      {c.excluded ? <span className="tag">Hidden</span> : null}
+                      {c.shared ? <span className="tag">Shared</span> : null}
+                      {c.shared ? <span className="tag">{c.includeShared ? "Added" : "Not added"}</span> : null}
                     </span>
                     <div className="amt-stack">
                       {CURRENCIES.map((currency) =>
@@ -91,11 +91,11 @@ export default async function CategoriesPage() {
                   <div className="sub">
                     {c.count} {c.count === 1 ? "expense" : "expenses"} this month ·{" "}
                     {c.role === "owner"
-                      ? "private"
+                      ? c.shared ? "shared" : "private"
                       : c.role === "contributor"
                         ? `shared by ${c.ownerName} · you can add`
                         : `shared by ${c.ownerName} · view only`}
-                    {c.excluded ? " · hidden from your totals" : ""}
+                    {c.shared ? (c.includeShared ? " · added to your totals" : " · not added to your totals") : ""}
                   </div>
                 </div>
                 <span className="chev">›</span>

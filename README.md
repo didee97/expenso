@@ -22,7 +22,7 @@ Most expense trackers put everyone in one shared pot. Expenso flips that around:
 - Independent currency ledgers, with each active currency’s total and trend chart shown side by side. No conversion is ever applied.
 - Totals for today, this week, and this month, plus one monthly budget in MMK.
 - Per-category totals, per-person splits in shared categories, and attribution on every expense.
-- Category-level sharing with viewer/contributor roles, invites by username, immediate revocation, and a per-recipient option to hide a shared category from their own totals and budget.
+- Category-level sharing with viewer/contributor roles, invites by username, immediate revocation, and a per-category choice to add or remove other people’s spending from your own totals and budget.
 - Combined shared view with a per-member breakdown and an activity feed.
 - Username + password accounts (scrypt), server-side sessions, recovery codes, and a CLI emergency reset.
 - Light and dark "Ink & Paper" theme, 16px mobile inputs, safe-area support, reduced-motion support, and a PWA manifest with self-hosted icons and fonts.
@@ -131,9 +131,9 @@ Contributions post immediately into the shared category. The owner can revoke ac
 
 Sharing is **all-or-nothing per category**: everyone you grant access to can see every expense in that category. Keep private expenses in a private category; there is no per-expense hiding.
 
-By default, your **Home total and monthly budget include every expense in the categories you can see** — your own expenses and the other person’s. The **Shared with you** panel shows the other person’s portion as a breakdown.
+By default, your **Home total and monthly budget include only your own expenses**. Other people’s spending in a shared category is shown on the category page and on **Shared**, but it is **not added to your total**.
 
-If you prefer, a recipient can open a shared category and choose **Exclude from my monthly totals**. That removes the whole category from their dashboard, trend, recent list, and budget — including expenses they paid there. The category remains in **Categories** and **Shared** with a **Hidden** tag, and its page still shows every expense. The owner’s view and other recipients are unaffected. Choose **Include in my monthly totals** to restore it.
+On a shared category page, choose **Add other people’s spending to my total** to include it. Choose **Remove other people’s spending from my total** to take it back out. Your own expenses in that category always count. The category page, **Categories**, and **Shared** always show the full category total, with **Added** or **Not added** tags so you can see which shared categories affect your totals. Each person has their own choice; the owner and other recipients are not affected.
 
 ## Security and privacy
 

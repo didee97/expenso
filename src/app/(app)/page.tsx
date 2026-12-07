@@ -25,7 +25,7 @@ export default async function HomePage({
   const displayCurrencies = activeCurrencies.length > 0 ? activeCurrencies : [preferredCurrencyFor(user)];
   const trendCurrencies = CURRENCIES.filter((currency) => data.days.some((day) => day.totals[currency] > 0));
   const sharedCurrencies = CURRENCIES.filter((currency) => data.shared[currency] > 0);
-  const hiddenCategories = data.categories.filter((category) => category.excluded);
+  const availableShared = data.categories.filter((category) => category.shared && !category.includeShared);
 
   const maxByCurrency: Record<string, number> = {};
   for (const currency of CURRENCIES) {
@@ -128,7 +128,7 @@ export default async function HomePage({
           <div className="flex-between">
             <div>
               <div className="eyebrow">Shared with you</div>
-              <div className="small muted" style={{ marginTop: 4 }}>Spent by others in categories you can see</div>
+              <div className="small muted" style={{ marginTop: 4 }}>Other people's spending added to your total</div>
             </div>
             <div className="shared-currencies">
               {sharedCurrencies.map((currency) => (
@@ -140,6 +140,13 @@ export default async function HomePage({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {availableShared.length > 0 && (hasSpending(data.total) || data.recent.length > 0) ? (
+        <p className="small muted" style={{ marginTop: 10 }}>
+          Some shared spending is not added to your totals.{" "}
+          <Link href="/shared" className="link">Review shared categories</Link>.
+        </p>
       ) : null}
 
       {data.categoryTotals.length > 0 ? (
@@ -220,10 +227,10 @@ export default async function HomePage({
           <div style={{ marginTop: 18 }}>
             <Link href="/add" className="btn btn-primary">Record an expense</Link>
           </div>
-          {hiddenCategories.length > 0 ? (
+          {availableShared.length > 0 ? (
             <p className="small muted" style={{ marginTop: 14 }}>
-              {hiddenCategories.length} shared {hiddenCategories.length === 1 ? "category is" : "categories are"} hidden from your totals.{" "}
-              <Link href="/categories" className="link">Manage</Link>
+              Shared spending is available but not added to your totals.{" "}
+              <Link href="/shared" className="link">Review shared categories</Link>.
             </p>
           ) : null}
         </div>

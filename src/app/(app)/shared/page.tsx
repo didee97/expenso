@@ -16,7 +16,10 @@ export default async function SharedPage() {
     where: { granteeId: user.id, revokedAt: null, category: { archivedAt: null } },
     include: {
       category: {
-        include: { owner: { select: { displayName: true, username: true } } },
+        include: {
+          owner: { select: { displayName: true, username: true } },
+          preferences: { where: { userId: user.id }, select: { includeShared: true } },
+        },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -33,6 +36,7 @@ export default async function SharedPage() {
         where: { revokedAt: null },
         include: { grantee: { select: { displayName: true, username: true } } },
       },
+      preferences: { where: { userId: user.id }, select: { includeShared: true } },
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
@@ -44,18 +48,6 @@ export default async function SharedPage() {
         select: { categoryId: true, amountMinor: true, currency: true },
       })
     : [];
-
-  const preferences = received.length
-    ? await prisma.categoryPreference.findMany({
-        where: {
-          userId: user.id,
-          categoryId: { in: received.map((grant) => grant.categoryId) },
-          excluded: true,
-        },
-        select: { categoryId: true },
-      })
-    : [];
-  const excludedIds = new Set(preferences.map((preference) => preference.categoryId));
 
   const totals = new Map<string, Totals>();
   for (const row of rows) {
@@ -102,7 +94,9 @@ export default async function SharedPage() {
                         <span className="nm">
                           {g.category.name}
                           <span className="tag">{g.role === "contributor" ? "Can add" : "View only"}</span>
-                          {excludedIds.has(g.categoryId) ? <span className="tag">Hidden</span> : null}
+                          <span className="tag">
+                            {g.category.preferences[0]?.includeShared ? "Added" : "Not added"}
+                          </span>
                         </span>
                         <div className="amt-stack">
                           {CURRENCIES.map((currency) =>
@@ -136,7 +130,12 @@ export default async function SharedPage() {
                     <span className="dot" style={{ "--c": c.color, marginTop: 4 } as React.CSSProperties} />
                     <div className="grow">
                       <div className="r1">
-                        <span className="nm">{c.name}</span>
+                        <span className="nm">
+                          {c.name}
+                          <span className="tag">
+                            {c.preferences[0]?.includeShared ? "Added" : "Not added"}
+                          </span>
+                        </span>
                         <div className="amt-stack">
                           {CURRENCIES.map((currency) =>
                             t[currency] > 0 ? <Money key={currency} minor={t[currency]} currency={currency} className="amt" showCode /> : null,

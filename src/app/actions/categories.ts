@@ -57,18 +57,18 @@ export async function createCategory(_prev: CategoryState, formData: FormData): 
   return { ok: true };
 }
 
-export async function setCategoryExcluded(formData: FormData): Promise<void> {
+export async function setCategoryIncluded(formData: FormData): Promise<void> {
   const user = await requireUser();
   const categoryId = String(formData.get("categoryId") ?? "");
-  const excluded = String(formData.get("excluded") ?? "") === "1";
+  const includeShared = String(formData.get("include") ?? "") === "1";
 
   const access = await categoryAccess(user.id, categoryId);
-  if (!access.category || access.role === "owner") return;
+  if (!access.category) return;
 
   await prisma.categoryPreference.upsert({
     where: { userId_categoryId: { userId: user.id, categoryId: access.category.id } },
-    create: { userId: user.id, categoryId: access.category.id, excluded },
-    update: { excluded },
+    create: { userId: user.id, categoryId: access.category.id, includeShared },
+    update: { includeShared },
   });
 
   revalidatePath("/");
