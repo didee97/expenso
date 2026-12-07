@@ -20,7 +20,7 @@ export default async function HomePage({
   const data = await dashboardData({ id: user.id, timezone: user.timezone }, period);
 
   const activeCurrencies = CURRENCIES.filter(
-    (currency) => data.mine[currency] > 0 || data.shared[currency] > 0 || data.budgets[currency] != null,
+    (currency) => data.total[currency] > 0 || data.budgets[currency] != null,
   );
   const displayCurrencies = activeCurrencies.length > 0 ? activeCurrencies : [preferredCurrencyFor(user)];
   const trendCurrencies = CURRENCIES.filter((currency) => data.days.some((day) => day.totals[currency] > 0));
@@ -43,7 +43,7 @@ export default async function HomePage({
 
   const mmkBudget = data.budgets.MMK;
   const mmkBudgetPct = mmkBudget
-    ? Math.min(100, Math.round((data.mine.MMK / mmkBudget) * 100))
+    ? Math.min(100, Math.round((data.total.MMK / mmkBudget) * 100))
     : null;
 
   return (
@@ -63,7 +63,7 @@ export default async function HomePage({
             return (
               <div className="currency-card" key={currency}>
                 <div className="currency-code">{currency}</div>
-                <Money minor={data.mine[currency]} currency={currency} />
+                <Money minor={data.total[currency]} currency={currency} />
                 {delta === null ? null : (
                   <div className="delta">
                     <span className={delta >= 0 ? "up" : "down"}>
@@ -213,7 +213,7 @@ export default async function HomePage({
         </>
       ) : null}
 
-      {!hasSpending(data.mine) && !hasSpending(data.shared) && data.recent.length === 0 ? (
+      {!hasSpending(data.total) && data.recent.length === 0 ? (
         <div className="empty">
           <div className="display">A blank page</div>
           Record the first expense and the totals will take care of themselves.

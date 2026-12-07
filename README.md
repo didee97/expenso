@@ -131,7 +131,9 @@ Contributions post immediately into the shared category. The owner can revoke ac
 
 Sharing is **all-or-nothing per category**: everyone you grant access to can see every expense in that category. Keep private expenses in a private category; there is no per-expense hiding.
 
-A recipient can open a shared category and choose **Exclude from my monthly totals**. That removes the whole category from their dashboard, trend, recent list, and budget — including expenses they paid there. The category remains in **Categories** and **Shared** with a **Hidden** tag, and its page still shows every expense. The owner’s view and other recipients are unaffected. Choose **Include in my monthly totals** to restore it.
+By default, your **Home total and monthly budget include every expense in the categories you can see** — your own expenses and the other person’s. The **Shared with you** panel shows the other person’s portion as a breakdown.
+
+If you prefer, a recipient can open a shared category and choose **Exclude from my monthly totals**. That removes the whole category from their dashboard, trend, recent list, and budget — including expenses they paid there. The category remains in **Categories** and **Shared** with a **Hidden** tag, and its page still shows every expense. The owner’s view and other recipients are unaffected. Choose **Include in my monthly totals** to restore it.
 
 ## Security and privacy
 

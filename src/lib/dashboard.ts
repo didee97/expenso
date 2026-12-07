@@ -72,7 +72,6 @@ export async function dashboardData(
     prisma.expense.findMany({
       where: {
         categoryId: { in: ids },
-        payerId: user.id,
         deletedAt: null,
         occurredAt: { gte: prev.start, lt: prev.end },
       },
@@ -93,6 +92,9 @@ export async function dashboardData(
   const sharedTotals = emptyTotals();
   for (const e of sharedRows) addToTotals(sharedTotals, e.currency, e.amountMinor);
 
+  const totalTotals = emptyTotals();
+  for (const e of rows) addToTotals(totalTotals, e.currency, e.amountMinor);
+
   const previousTotals = emptyTotals();
   for (const e of previousRows) addToTotals(previousTotals, e.currency, e.amountMinor);
 
@@ -100,12 +102,12 @@ export async function dashboardData(
   for (const currency of CURRENCIES) {
     delta[currency] =
       previousTotals[currency] > 0
-        ? ((mineTotals[currency] - previousTotals[currency]) / previousTotals[currency]) * 100
+        ? ((totalTotals[currency] - previousTotals[currency]) / previousTotals[currency]) * 100
         : null;
   }
 
   const byCategory = new Map<string, Totals>();
-  for (const e of mine) {
+  for (const e of rows) {
     const totals = byCategory.get(e.categoryId) ?? emptyTotals();
     addToTotals(totals, e.currency, e.amountMinor);
     byCategory.set(e.categoryId, totals);
@@ -123,7 +125,7 @@ export async function dashboardData(
     });
 
   const trendMap = new Map<string, Totals>();
-  for (const e of mine) {
+  for (const e of rows) {
     const key = dayKey(e.occurredAt, user.timezone);
     const totals = trendMap.get(key) ?? emptyTotals();
     addToTotals(totals, e.currency, e.amountMinor);
@@ -143,7 +145,7 @@ export async function dashboardData(
   }
 
   const recent = await prisma.expense.findMany({
-    where: { categoryId: { in: ids }, payerId: user.id, deletedAt: null },
+    where: { categoryId: { in: ids }, deletedAt: null },
     orderBy: { occurredAt: "desc" },
     take: 5,
     include: {
@@ -165,6 +167,7 @@ export async function dashboardData(
     categoryTotals,
     mine: mineTotals,
     shared: sharedTotals,
+    total: totalTotals,
     delta,
     days,
     recent,
