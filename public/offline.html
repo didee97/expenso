@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f2e8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16130f">
+<title>Offline · Expenso</title>
+<style>
+  :root {
+    --paper: #f7f2e8;
+    --ink: #191510;
+    --ink-2: #4c443a;
+    --ink-3: #6f6558;
+    --rule: rgba(25, 21, 16, 0.14);
+    --stage: #e7decd;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #16130f;
+      --ink: #f3ebdd;
+      --ink-2: #bcb1a0;
+      --ink-3: #8b8171;
+      --rule: rgba(243, 235, 221, 0.14);
+      --stage: #0d0b09;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--stage); color: var(--ink); }
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .card {
+    width: min(430px, 100%);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    padding: 32px 28px;
+    box-shadow: 0 24px 60px rgba(70, 52, 32, 0.16);
+  }
+  .mark { font-size: 22px; letter-spacing: -0.02em; }
+  h1 { font-size: 32px; font-weight: 400; letter-spacing: -0.03em; margin: 22px 0 8px; }
+  p {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .hint { color: var(--ink-3); font-size: 11.5px; margin-top: 18px; }
+  button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    padding: 12px 18px;
+    border-radius: 11px;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button:active { transform: scale(0.99); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark">Expenso</div>
+    <h1>You’re offline.</h1>
+    <p>Expenso needs a connection to load your ledger. Check your connection and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <p class="hint">Your data stays on your server. Nothing private is cached on this device.</p>
+  </main>
+</body>
+</html>

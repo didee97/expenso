@@ -1,0 +1,22 @@
+# dependencies and build output
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# backups and database dumps
+backups/
+*.dump
+*.sql.gz
+
+# logs and editor junk
+*.log
+.DS_Store

@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  username           String    @unique
+  displayName        String
+  passwordHash       String
+  preferredCurrency  String    @default("MMK")
+  timezone           String    @default("Asia/Yangon")
+  weekStartsOn       Int       @default(1)
+  createdAt          DateTime  @default(now())
+  disabledAt         DateTime?
+
+  sessions       Session[]
+  recoveryCodes  RecoveryCode[]
+  categories     Category[]
+  expenses       Expense[]      @relation("ExpensePayer")
+  grantsReceived CategoryGrant[] @relation("GrantGrantee")
+  activities     ActivityEvent[]
+  invites        Invite[]
+  budgets        Budget[]
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  userId      String
+  currency    String
+  amountMinor BigInt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, currency])
+  @@index([userId])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id         String    @id @default(cuid())
+  ownerId    String
+  name       String
+  color      String    @default("#B07D2A")
+  icon       String    @default("dot")
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  owner    User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+  grants   CategoryGrant[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+}
+
+model Expense {
+  id              String    @id @default(cuid())
+  categoryId      String
+  payerId         String
+  amountMinor     BigInt
+  currency        String
+  occurredAt      DateTime
+  note            String?
+  createdById     String
+  updatedById     String?
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  payer    User     @relation("ExpensePayer", fields: [payerId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId, occurredAt])
+  @@index([payerId, occurredAt])
+  @@index([occurredAt])
+}
+
+model CategoryGrant {
+  id         String    @id @default(cuid())
+  categoryId String
+  granteeId  String
+  role       String    @default("viewer")
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  grantee  User     @relation("GrantGrantee", fields: [granteeId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, granteeId])
+  @@index([granteeId, revokedAt])
+}
+
+model Invite {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  createdById String
+  categoryId  String?
+  role        String   @default("viewer")
+  expiresAt   DateTime
+  maxUses     Int      @default(1)
+  usedCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model ActivityEvent {
+  id         String   @id @default(cuid())
+  actorId    String
+  categoryId String?
+  expenseId  String?
+  type       String
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId, createdAt])
+  @@index([actorId, createdAt])
+}

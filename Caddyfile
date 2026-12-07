@@ -1,0 +1,17 @@
+{$HOST:localhost} {
+	encode zstd gzip
+	reverse_proxy web:3000
+
+	# HSTS for real hostnames only. Sending it for localhost would force the
+	# browser to upgrade http://localhost:3000 (the dev server) to HTTPS.
+	@public not host localhost 127.0.0.1
+	header @public Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
